@@ -1,232 +1,63 @@
--- Zombie ESP GUI (Igniter + Headless Removed)
+-- Roblox LocalScript: shows a notification at the top middle of the screen
+
+local MESSAGE = "patched... (will be reworked soon...)"
+local DURATION = 5 -- seconds it stays on screen
 
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
 
-local LocalPlayer = Players.LocalPlayer
-local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-local screenGui = Instance.new("ScreenGui")
-screenGui.Name = "ZombieESP_GUI"
-screenGui.ResetOnSpawn = false
-screenGui.Parent = PlayerGui
-screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
-
-local win = Instance.new("Frame")
-win.Size = UDim2.new(0, 300, 0, 180)
-win.Position = UDim2.new(0, 20, 0, 80)
-win.BackgroundColor3 = Color3.fromRGB(18,18,26)
-win.BorderSizePixel = 0
-win.Parent = screenGui
-Instance.new("UICorner", win).CornerRadius = UDim.new(0,8)
-
-local title = Instance.new("TextLabel", win)
-title.Size = UDim2.new(1, -12, 0, 28)
-title.Position = UDim2.new(0, 8, 0, 6)
-title.BackgroundTransparency = 1
-title.Text = "Zombie ESP"
-title.Font = Enum.Font.GothamBold
-title.TextSize = 16
-title.TextColor3 = Color3.fromRGB(220,230,255)
-title.TextXAlignment = Enum.TextXAlignment.Left
-
-local function makeToggle(y, labelText, default)
-    local lbl = Instance.new("TextLabel", win)
-    lbl.Size = UDim2.new(0.6, -12, 0, 28)
-    lbl.Position = UDim2.new(0, 12, 0, y)
-    lbl.BackgroundTransparency = 1
-    lbl.Text = labelText
-    lbl.Font = Enum.Font.Gotham
-    lbl.TextSize = 14
-    lbl.TextColor3 = Color3.fromRGB(210,215,230)
-    lbl.TextXAlignment = Enum.TextXAlignment.Left
-
-    local btn = Instance.new("TextButton", win)
-    btn.Size = UDim2.new(0, 60, 0, 24)
-    btn.Position = UDim2.new(1, -76, 0, y+2)
-    btn.BackgroundColor3 = default and Color3.fromRGB(60,200,100) or Color3.fromRGB(50,50,70)
-    btn.Text = default and "ON" or "OFF"
-    btn.Font = Enum.Font.GothamBold
-    btn.TextSize = 12
-    btn.TextColor3 = Color3.new(1,1,1)
-    btn.BorderSizePixel = 0
-    Instance.new("UICorner", btn).CornerRadius = UDim.new(0,6)
-
-    return btn
+-- Remove the old notification if the script is run again
+local old = playerGui:FindFirstChild("PatchedNotification")
+if old then
+	old:Destroy()
 end
 
--- Toggles
-local tRunner = makeToggle(40, "ESP Runner (Fast)", false)
-local tBomber = makeToggle(72, "ESP Bomber", false)
-local tCuirass = makeToggle(104, "ESP Cuirassier", false)
-local tZapper = makeToggle(136, "ESP Zapper", false)
+local gui = Instance.new("ScreenGui")
+gui.Name = "PatchedNotification"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 999
+gui.Parent = playerGui
 
-local espRToggled, espBToggled, espCuToggled, espZToggled = false, false, false, false
+local label = Instance.new("TextLabel")
+label.AnchorPoint = Vector2.new(0.5, 0)
+label.Position = UDim2.new(0.5, 0, 0, -120) -- starts hidden above the screen
+label.Size = UDim2.fromOffset(340, 50)
+label.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+label.BorderSizePixel = 0
+label.Font = Enum.Font.GothamMedium
+label.Text = MESSAGE
+label.TextColor3 = Color3.fromRGB(255, 255, 255)
+label.TextSize = 16
+label.TextWrapped = true
+label.Parent = gui
 
-local function ensureHighlight(target, fillColor, outlineColor)
-    if not target or not target.Parent then return end
-    if target:FindFirstChild("ESP_Highlight") then return end
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = label
 
-    local h = Instance.new("Highlight")
-    h.Name = "ESP_Highlight"
-    h.Adornee = target
-    h.Parent = target
-    h.FillColor = fillColor or Color3.fromRGB(255,255,255)
-    h.OutlineColor = outlineColor or Color3.fromRGB(255,255,255)
-end
+local stroke = Instance.new("UIStroke")
+stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+stroke.Color = Color3.fromRGB(255, 80, 80)
+stroke.Thickness = 1.5
+stroke.Parent = label
 
-local function removeHighlight(target)
-    if not target then return end
-    local h = target:FindFirstChild("ESP_Highlight")
-    if h then h:Destroy() end
-end
+-- Slide in
+TweenService:Create(
+	label,
+	TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+	{ Position = UDim2.new(0.5, 0, 0, 20) }
+):Play()
 
-local function scanAndApply()
-    pcall(function()
-        for _, child in pairs(workspace.Camera:GetChildren()) do
-            if child.Name == "m_Zombie" then
-                local Origin = child:FindFirstChild("Orig")
-                if Origin and Origin.Value then
-                    local zombie = Origin.Value
+task.wait(DURATION)
 
-                    -- Runner
-                    if espRToggled and zombie:FindFirstChild("Zombie") and zombie.Zombie.WalkSpeed > 20 then
-                        ensureHighlight(child, Color3.fromRGB(255,0,0))
-                    else
-                        removeHighlight(child)
-                    end
-
-                    -- Bomber
-                    if espBToggled and child:FindFirstChild("Barrel") then
-                        ensureHighlight(child, Color3.fromRGB(65,105,225))
-                    elseif not espRToggled then
-                        removeHighlight(child)
-                    end
-
-                    -- Cuirassier
-                    if espCuToggled and child:FindFirstChild("Sword") then
-                        ensureHighlight(child, Color3.fromRGB(65,105,225))
-                    elseif not (espRToggled or espBToggled) then
-                        removeHighlight(child)
-                    end
-
-                    -- Zapper
-                    if espZToggled and child:FindFirstChild("Axe") then
-                        ensureHighlight(child, Color3.fromRGB(255,0,255))
-                    elseif not (espRToggled or espBToggled or espCuToggled) then
-                        removeHighlight(child)
-                    end
-                end
-            end
-        end
-    end)
-end
-
-workspace.Camera.ChildAdded:Connect(function(child)
-    if child.Name == "m_Zombie" then
-        task.wait(0.1)
-        scanAndApply()
-    end
-end)
-
-RunService.Heartbeat:Connect(scanAndApply)
-
-local function toggleButton(btn, flagName)
-    btn.MouseButton1Click:Connect(function()
-        local newState = not _G[flagName]
-        _G[flagName] = newState
-        btn.BackgroundColor3 = newState and Color3.fromRGB(60,200,100) or Color3.fromRGB(50,50,70)
-        btn.Text = newState and "ON" or "OFF"
-
-        if btn == tRunner then espRToggled = newState end
-        if btn == tBomber then espBToggled = newState end
-        if btn == tCuirass then espCuToggled = newState end
-        if btn == tZapper then espZToggled = newState end
-
-        scanAndApply()
-    end)
-end
-
-_G.espRToggled = false
-_G.espBToggled = false
-_G.espCuToggled = false
-_G.espZToggled = false
-
-toggleButton(tRunner, "espRToggled")
-toggleButton(tBomber, "espBToggled")
-toggleButton(tCuirass, "espCuToggled")
-toggleButton(tZapper, "espZToggled")
-
-task.defer(scanAndApply)
-
----------------------------------------------------------------------
--- === MOVEABLE GUI ===
----------------------------------------------------------------------
-
-local dragging = false
-local dragStart, startPos
-
-win.Active = true
-win.Selectable = true
-
-win.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-        dragging = true
-        dragStart = input.Position
-        startPos = win.Position
-    end
-end)
-
-win.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement and dragging then
-        local delta = input.Position - dragStart
-        win.Position = UDim2.new(
-            startPos.X.Scale,
-            startPos.X.Offset + delta.X,
-            startPos.Y.Scale,
-            startPos.Y.Offset + delta.Y
-        )
-    end
-end)
-
-UIS.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-        dragging = false
-    end
-end)
-
----------------------------------------------------------------------
--- === SMALL "K" BOX (TOP RIGHT) ===
----------------------------------------------------------------------
-
-local keyBox = Instance.new("Frame")
-keyBox.Size = UDim2.new(0, 22, 0, 22)
-keyBox.Position = UDim2.new(1, -26, 0, 6)
-keyBox.BackgroundColor3 = Color3.fromRGB(40,40,55)
-keyBox.BorderSizePixel = 0
-keyBox.Parent = win
-Instance.new("UICorner", keyBox).CornerRadius = UDim.new(0,6)
-
-local keyLabel = Instance.new("TextLabel", keyBox)
-keyLabel.Size = UDim2.new(1,0,1,0)
-keyLabel.BackgroundTransparency = 1
-keyLabel.Text = "K"
-keyLabel.Font = Enum.Font.GothamBold
-keyLabel.TextSize = 14
-keyLabel.TextColor3 = Color3.fromRGB(220,230,255)
-
----------------------------------------------------------------------
--- === KEYBIND: PRESS K TO HIDE/SHOW GUI ===
----------------------------------------------------------------------
-
-local guiVisible = true
-
-UIS.InputBegan:Connect(function(input, gp)
-    if gp then return end
-    if input.KeyCode == Enum.KeyCode.K then
-        guiVisible = not guiVisible
-        win.Visible = guiVisible
-        keyBox.Visible = guiVisible
-    end
-end)
+-- Slide out, then clean up
+local slideOut = TweenService:Create(
+	label,
+	TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+	{ Position = UDim2.new(0.5, 0, 0, -120) }
+)
+slideOut:Play()
+slideOut.Completed:Wait()
+gui:Destroy()
