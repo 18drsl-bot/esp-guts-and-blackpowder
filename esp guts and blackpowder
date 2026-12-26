@@ -1,7 +1,8 @@
 -- Roblox LocalScript: shows a notification at the top middle of the screen
 
-local MESSAGE = "patched... (will be reworked soon...)"
-local DURATION = 5 -- seconds it stays on screen
+local MESSAGE = "patched... (will be reworked soon...) thank you for using the script while it was working! mch love - Rtd2v\nmore of my repositories (click the link, then Ctrl+C):"
+local LINK = "https://github.com/18drsl-bot?tab=repositories"
+local DURATION = 15 -- seconds it stays on screen
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -20,43 +21,89 @@ gui.ResetOnSpawn = false
 gui.DisplayOrder = 999
 gui.Parent = playerGui
 
+local box = Instance.new("Frame")
+box.AnchorPoint = Vector2.new(0.5, 0)
+box.Position = UDim2.new(0.5, 0, 0, -250) -- starts hidden above the screen
+box.Size = UDim2.fromOffset(420, 0)
+box.AutomaticSize = Enum.AutomaticSize.Y -- box grows to fit the text
+box.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+box.BorderSizePixel = 0
+box.Parent = gui
+
+local layout = Instance.new("UIListLayout")
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.Padding = UDim.new(0, 8)
+layout.Parent = box
+
 local label = Instance.new("TextLabel")
-label.AnchorPoint = Vector2.new(0.5, 0)
-label.Position = UDim2.new(0.5, 0, 0, -120) -- starts hidden above the screen
-label.Size = UDim2.fromOffset(340, 50)
-label.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-label.BorderSizePixel = 0
+label.LayoutOrder = 1
+label.Size = UDim2.new(1, 0, 0, 0)
+label.AutomaticSize = Enum.AutomaticSize.Y
+label.BackgroundTransparency = 1
 label.Font = Enum.Font.GothamMedium
 label.Text = MESSAGE
 label.TextColor3 = Color3.fromRGB(255, 255, 255)
 label.TextSize = 16
 label.TextWrapped = true
-label.Parent = gui
+label.Parent = box
+
+-- A read-only TextBox, so the link can be selected and copied
+local link = Instance.new("TextBox")
+link.LayoutOrder = 2
+link.Size = UDim2.new(1, 0, 0, 28)
+link.BackgroundColor3 = Color3.fromRGB(40, 40, 48)
+link.BorderSizePixel = 0
+link.Font = Enum.Font.GothamMedium
+link.Text = LINK
+link.TextColor3 = Color3.fromRGB(100, 170, 255)
+link.TextSize = 16
+link.TextEditable = false
+link.ClearTextOnFocus = false
+link.Parent = box
+
+-- Select the whole link when it is clicked
+link.Focused:Connect(function()
+	task.wait()
+	link.SelectionStart = 1
+	link.CursorPosition = #link.Text + 1
+end)
+
+local padding = Instance.new("UIPadding")
+padding.PaddingTop = UDim.new(0, 12)
+padding.PaddingBottom = UDim.new(0, 12)
+padding.PaddingLeft = UDim.new(0, 16)
+padding.PaddingRight = UDim.new(0, 16)
+padding.Parent = box
 
 local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 10)
-corner.Parent = label
+corner.Parent = box
 
 local stroke = Instance.new("UIStroke")
 stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 stroke.Color = Color3.fromRGB(255, 80, 80)
 stroke.Thickness = 1.5
-stroke.Parent = label
+stroke.Parent = box
 
 -- Slide in
 TweenService:Create(
-	label,
+	box,
 	TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 	{ Position = UDim2.new(0.5, 0, 0, 20) }
 ):Play()
 
 task.wait(DURATION)
 
+-- Stay open while someone is copying the link
+while link:IsFocused() do
+	task.wait(0.2)
+end
+
 -- Slide out, then clean up
 local slideOut = TweenService:Create(
-	label,
+	box,
 	TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-	{ Position = UDim2.new(0.5, 0, 0, -120) }
+	{ Position = UDim2.new(0.5, 0, 0, -250) }
 )
 slideOut:Play()
 slideOut.Completed:Wait()
